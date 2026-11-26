@@ -1,0 +1,11 @@
+version: 2
+
+seeds:
+  - name: ref_civilite
+    description: "Seed dbt : correspondance civilité -> genre (fichier CSV géré par dbt)."
+    columns:
+      - name: lb_civilite
+        description: "Civilité telle qu'elle apparaît dans les données (M., Mme)."
+        data_tests: [unique, not_null]
+      - name: lb_genre
+        description: "Genre associé (Homme, Femme)."

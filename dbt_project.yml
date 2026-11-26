@@ -1,0 +1,33 @@
+name: 'ipret'
+version: '1.0.0'
+profile: 'ipret'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  ipret:
+    staging:                 # zone bronze : vues de nettoyage (schéma bronze)
+      +materialized: view
+    silver:                  # zone silver : tables normalisées (schéma silver)
+      +materialized: table
+      +schema: silver
+    gold:                    # zone gold : modèle en étoile (schéma gold)
+      +materialized: table
+      +schema: gold
+
+seeds:
+  ipret:
+    +schema: bronze          # les seeds restent dans le schéma bronze
+    ref_civilite:
+      +column_types:
+        lb_civilite: varchar
+        lb_genre: varchar

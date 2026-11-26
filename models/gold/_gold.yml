@@ -1,0 +1,92 @@
+version: 2
+
+models:
+  - name: gold_dim_calendar
+    description: "Dimension calendrier gold : de la date du premier prêt à celle du dernier remboursement."
+    config: {alias: dim_calendar}
+    columns:
+      - name: id_dim_calendar
+        data_tests: [unique, not_null]
+  - name: gold_dim_emprunteur
+    description: "Dimension emprunteur dénormalisée (type et statut inclus), historisée en SCD2."
+    config: {alias: dim_emprunteur}
+    columns:
+      - name: id_dim_emprunteur
+        data_tests: [unique, not_null]
+      - name: lb_email_emprunteur
+        description: "E-mail (NULL si absent ou invalide à la source)."
+        data_tests:
+          - not_null:
+              config: {severity: warn}      # avertissement : ~2 % d'e-mails manquants
+      - name: cd_postal_emprunteur
+        data_tests:
+          - not_null:
+              config: {severity: warn}
+  - name: gold_dim_type_pret
+    description: "Dimension type de prêt."
+    config: {alias: dim_type_pret}
+    columns:
+      - name: id_dim_type_pret
+        data_tests: [unique, not_null]
+  - name: gold_dim_statut_pret
+    description: "Dimension statut de prêt."
+    config: {alias: dim_statut_pret}
+    columns:
+      - name: id_dim_statut_pret
+        data_tests: [unique, not_null]
+  - name: gold_dim_periodicite_remboursement
+    description: "Dimension périodicité de remboursement."
+    config: {alias: dim_periodicite_remboursement}
+    columns:
+      - name: id_dim_periodicite_remboursement
+        data_tests: [unique, not_null]
+  - name: gold_dim_mode_remboursement
+    description: "Dimension mode de remboursement."
+    config: {alias: dim_mode_remboursement}
+    columns:
+      - name: id_dim_mode_remboursement
+        data_tests: [unique, not_null]
+  - name: gold_fact_pret
+    description: "Table de faits des prêts (modèle en étoile). Mesures : mt_pret, nb_duree_remboursement, tx_interet_pret, nb_pret."
+    config: {alias: fact_pret}
+    columns:
+      - name: id_pret
+        data_tests: [unique, not_null]
+      - name: id_dim_calendar
+        data_tests:
+          - relationships:
+              arguments: {to: ref('gold_dim_calendar'), field: id_dim_calendar}
+      - name: id_dim_emprunteur
+        data_tests:
+          - relationships:
+              arguments: {to: ref('gold_dim_emprunteur'), field: id_dim_emprunteur}
+      - name: id_dim_type_pret
+        data_tests:
+          - relationships:
+              arguments: {to: ref('gold_dim_type_pret'), field: id_dim_type_pret}
+      - name: id_dim_statut_pret
+        data_tests:
+          - relationships:
+              arguments: {to: ref('gold_dim_statut_pret'), field: id_dim_statut_pret}
+      - name: id_dim_periodicite_remboursement
+        data_tests:
+          - relationships:
+              arguments: {to: ref('gold_dim_periodicite_remboursement'), field: id_dim_periodicite_remboursement}
+  - name: gold_fact_remboursement
+    description: "Table de faits des remboursements. Mesures : mt_rembourse, mt_capital_paye, mt_interet_paye, nb_remboursement."
+    config: {alias: fact_remboursement}
+    columns:
+      - name: id_remboursement
+        data_tests: [unique, not_null]
+      - name: id_dim_calendar
+        data_tests:
+          - relationships:
+              arguments: {to: ref('gold_dim_calendar'), field: id_dim_calendar}
+      - name: id_dim_mode_remboursement
+        data_tests:
+          - relationships:
+              arguments: {to: ref('gold_dim_mode_remboursement'), field: id_dim_mode_remboursement}
+      - name: id_pret
+        data_tests:
+          - relationships:
+              arguments: {to: ref('gold_fact_pret'), field: id_pret}

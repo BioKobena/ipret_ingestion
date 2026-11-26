@@ -1,0 +1,177 @@
+version: 2
+
+models:
+  - name: _stg_type_emprunteur_deduplicated
+    description: "Types d'emprunteur nettoyés (code en majuscules, libellé sans espaces superflus) avec un numéro de ligne rn par code."
+  - name: _stg_type_emprunteur
+    description: "Types d'emprunteur propres : 1 ligne par code (rn = 1, code et libellé non vides)."
+    columns:
+      - name: cd_type_emprunteur
+        description: "Code (type emprunteur)."
+        data_tests: [unique, not_null]
+      - name: lb_type_emprunteur
+        description: "Libellé."
+        data_tests: [not_null]
+  - name: _stg_type_emprunteur_rejected
+    description: "Types d'emprunteur rejetés (doublons, valeurs manquantes), table incrémentale."
+    columns:
+      - name: rejected_id
+        data_tests: [unique, not_null]
+  - name: _stg_statut_emprunteur_deduplicated
+    description: "Statuts d'emprunteur nettoyés (code en majuscules, libellé sans espaces superflus) avec un numéro de ligne rn par code."
+  - name: _stg_statut_emprunteur
+    description: "Statuts d'emprunteur propres : 1 ligne par code (rn = 1, code et libellé non vides)."
+    columns:
+      - name: cd_statut_emprunteur
+        description: "Code (statut emprunteur)."
+        data_tests: [unique, not_null]
+      - name: lb_statut_emprunteur
+        description: "Libellé."
+        data_tests: [not_null]
+  - name: _stg_statut_emprunteur_rejected
+    description: "Statuts d'emprunteur rejetés (doublons, valeurs manquantes), table incrémentale."
+    columns:
+      - name: rejected_id
+        data_tests: [unique, not_null]
+  - name: _stg_type_pret_deduplicated
+    description: "Types de prêt nettoyés (code en majuscules, libellé sans espaces superflus) avec un numéro de ligne rn par code."
+  - name: _stg_type_pret
+    description: "Types de prêt propres : 1 ligne par code (rn = 1, code et libellé non vides)."
+    columns:
+      - name: cd_type_pret
+        description: "Code (type pret)."
+        data_tests: [unique, not_null]
+      - name: lb_type_pret
+        description: "Libellé."
+        data_tests: [not_null]
+  - name: _stg_type_pret_rejected
+    description: "Types de prêt rejetés (doublons, valeurs manquantes), table incrémentale."
+    columns:
+      - name: rejected_id
+        data_tests: [unique, not_null]
+  - name: _stg_statut_pret_deduplicated
+    description: "Statuts de prêt nettoyés (code en majuscules, libellé sans espaces superflus) avec un numéro de ligne rn par code."
+  - name: _stg_statut_pret
+    description: "Statuts de prêt propres : 1 ligne par code (rn = 1, code et libellé non vides)."
+    columns:
+      - name: cd_statut_pret
+        description: "Code (statut pret)."
+        data_tests: [unique, not_null]
+      - name: lb_statut_pret
+        description: "Libellé."
+        data_tests: [not_null]
+  - name: _stg_statut_pret_rejected
+    description: "Statuts de prêt rejetés (doublons, valeurs manquantes), table incrémentale."
+    columns:
+      - name: rejected_id
+        data_tests: [unique, not_null]
+  - name: _stg_periodicite_remboursement_deduplicated
+    description: "Périodicités de remboursement nettoyés (code en majuscules, libellé sans espaces superflus) avec un numéro de ligne rn par code."
+  - name: _stg_periodicite_remboursement
+    description: "Périodicités de remboursement propres : 1 ligne par code (rn = 1, code et libellé non vides)."
+    columns:
+      - name: cd_periodicite_remboursement
+        description: "Code (periodicite remboursement)."
+        data_tests: [unique, not_null]
+      - name: lb_periodicite_remboursement
+        description: "Libellé."
+        data_tests: [not_null]
+  - name: _stg_periodicite_remboursement_rejected
+    description: "Périodicités de remboursement rejetés (doublons, valeurs manquantes), table incrémentale."
+    columns:
+      - name: rejected_id
+        data_tests: [unique, not_null]
+  - name: _stg_mode_remboursement_deduplicated
+    description: "Modes de remboursement nettoyés (code en majuscules, libellé sans espaces superflus) avec un numéro de ligne rn par code."
+  - name: _stg_mode_remboursement
+    description: "Modes de remboursement propres : 1 ligne par code (rn = 1, code et libellé non vides)."
+    columns:
+      - name: cd_mode_remboursement
+        description: "Code (mode remboursement)."
+        data_tests: [unique, not_null]
+      - name: lb_mode_remboursement
+        description: "Libellé."
+        data_tests: [not_null]
+  - name: _stg_mode_remboursement_rejected
+    description: "Modes de remboursement rejetés (doublons, valeurs manquantes), table incrémentale."
+    columns:
+      - name: rejected_id
+        data_tests: [unique, not_null]
+
+  - name: _stg_emprunteur_deduplicated
+    description: "Emprunteurs après nettoyage (typage, dates, valeurs manquantes) avec rn = numéro de ligne par id_emprunteur."
+  - name: _stg_emprunteur
+    description: "Emprunteurs propres : sans doublon et sans valeur obligatoire manquante."
+    columns:
+      - name: id_emprunteur
+        description: "Identifiant de l'emprunteur."
+        data_tests: [unique, not_null]
+      - name: dt_naissance_emprunteur
+        description: "Date de naissance convertie en DATE."
+        data_tests: [not_null]
+      - name: cd_type_emprunteur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('_stg_type_emprunteur')
+                field: cd_type_emprunteur
+      - name: cd_statut_emprunteur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('_stg_statut_emprunteur')
+                field: cd_statut_emprunteur
+  - name: _stg_emprunteur_rejected
+    description: "Emprunteurs rejetés (incrémental) avec la raison du rejet."
+    columns:
+      - name: rejected_id
+        data_tests: [unique, not_null]
+
+  - name: _stg_pret_deduplicated
+    description: "Prêts après nettoyage (dates, montants, taux) avec rn = numéro de ligne par id_pret."
+  - name: _stg_pret
+    description: "Prêts propres : sans doublon et sans valeur invalide."
+    columns:
+      - name: id_pret
+        description: "Identifiant du prêt."
+        data_tests: [unique, not_null]
+      - name: dt_pret
+        description: "Date du prêt (DATE)."
+        data_tests: [not_null]
+      - name: mt_pret
+        description: "Montant du prêt en euros (DECIMAL)."
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: id_emprunteur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('_stg_emprunteur')
+                field: id_emprunteur
+  - name: _stg_pret_rejected
+    description: "Prêts rejetés (doublons, valeurs invalides)."
+    columns:
+      - name: rejected_id
+        data_tests: [unique, not_null]
+
+  - name: _stg_remboursement_deduplicated
+    description: "Remboursements après nettoyage avec rn = numéro de ligne par id_remboursement."
+  - name: _stg_remboursement
+    description: "Remboursements propres."
+    columns:
+      - name: id_remboursement
+        description: "Identifiant du remboursement."
+        data_tests: [unique, not_null]
+      - name: id_pret
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('_stg_pret')
+                field: id_pret
+  - name: _stg_remboursement_rejected
+    description: "Remboursements rejetés."
+    columns:
+      - name: rejected_id
+        data_tests: [unique, not_null]

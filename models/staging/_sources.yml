@@ -1,0 +1,26 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: "Données brutes chargées par Talend depuis les fichiers CSV (tout en VARCHAR)."
+    database: ipret
+    schema: bronze
+    tables:
+      - name: tb_type_emprunteur
+        description: "Référentiel des types d'emprunteur (avec doublons et espaces)."
+      - name: tb_statut_emprunteur
+        description: "Référentiel des statuts d'emprunteur."
+      - name: tb_type_pret
+        description: "Référentiel des types de prêt."
+      - name: tb_statut_pret
+        description: "Référentiel des statuts de prêt."
+      - name: tb_periodicite_remboursement
+        description: "Référentiel des périodicités de remboursement."
+      - name: tb_mode_remboursement
+        description: "Référentiel des modes de remboursement."
+      - name: tb_emprunteur
+        description: "Emprunteurs bruts (200 000 lignes, civilité/postal/email parfois manquants)."
+      - name: tb_pret
+        description: "Prêts bruts (502 000 lignes dont 2 000 doublons, 5 formats de date, montants avec € et espaces)."
+      - name: tb_remboursement
+        description: "Remboursements bruts (750 500 lignes, 5 formats de date, montants hétérogènes)."

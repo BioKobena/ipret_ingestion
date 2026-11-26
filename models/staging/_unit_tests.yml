@@ -1,0 +1,85 @@
+version: 2
+
+# Tests unitaires dbt : on fournit de fausses lignes en entrée (given) et on vérifie
+# le résultat attendu (expect) SANS lire les vraies tables. Lancer : dbt test --select test_type:unit
+
+unit_tests:
+
+  - name: test_pret_formats_de_date_et_montants
+    description: "Les 5 formats de date et les montants '1 668,59 €' / '1966.22' / '3,68 %' sont bien convertis."
+    model: _stg_pret_deduplicated
+    given:
+      - input: source('bronze', 'tb_pret')
+        rows:
+          - {id_pret: '1', dt_pret: '2016-01-06', mt_pret: '444 000,00',   nb_duree_remboursement: '120', tx_interet_pret: '0,73',   cd_type_pret: 'TP002', id_emprunteur: '10', cd_statut_pret: 'SP002', cd_periodicite_remboursement: 'PR001'}
+          - {id_pret: '2', dt_pret: '12/01/2016', mt_pret: '18 400,00 €',  nb_duree_remboursement: '36',  tx_interet_pret: '4,86 %', cd_type_pret: 'TP003 ', id_emprunteur: '11', cd_statut_pret: 'SP002', cd_periodicite_remboursement: 'PR001'}
+          - {id_pret: '3', dt_pret: '01-02-2016', mt_pret: '2000.50',      nb_duree_remboursement: '24',  tx_interet_pret: '1.5',    cd_type_pret: 'TP001', id_emprunteur: '12', cd_statut_pret: 'SP001', cd_periodicite_remboursement: 'PR002'}
+          - {id_pret: '4', dt_pret: '01.03.2016', mt_pret: '5 000,00',     nb_duree_remboursement: '24',  tx_interet_pret: '2,00',   cd_type_pret: 'TP001', id_emprunteur: '13', cd_statut_pret: 'SP001', cd_periodicite_remboursement: 'PR002'}
+          - {id_pret: '5', dt_pret: '01/04/18',   mt_pret: '5 000,00',     nb_duree_remboursement: '24',  tx_interet_pret: '2,00',   cd_type_pret: 'TP001', id_emprunteur: '14', cd_statut_pret: 'SP001', cd_periodicite_remboursement: 'PR002'}
+    expect:
+      rows:
+        - {id_pret: 1, dt_pret: '2016-01-06', mt_pret: 444000.00, tx_interet_pret: 0.73, cd_type_pret: 'TP002', rn: 1}
+        - {id_pret: 2, dt_pret: '2016-01-12', mt_pret: 18400.00,  tx_interet_pret: 4.86, cd_type_pret: 'TP003', rn: 1}
+        - {id_pret: 3, dt_pret: '2016-02-01', mt_pret: 2000.50,   tx_interet_pret: 1.50, cd_type_pret: 'TP001', rn: 1}
+        - {id_pret: 4, dt_pret: '2016-03-01', mt_pret: 5000.00,   tx_interet_pret: 2.00, cd_type_pret: 'TP001', rn: 1}
+        - {id_pret: 5, dt_pret: '2018-04-01', mt_pret: 5000.00,   tx_interet_pret: 2.00, cd_type_pret: 'TP001', rn: 1}
+
+  - name: test_pret_rejets_et_doublons
+    description: "Une date invalide donne dt_pret NULL ; un doublon d'id_pret reçoit rn = 2."
+    model: _stg_pret_deduplicated
+    given:
+      - input: source('bronze', 'tb_pret')
+        rows:
+          - {id_pret: '1', dt_pret: '99/99/9999', mt_pret: '1000,00', nb_duree_remboursement: '12', tx_interet_pret: '1,00', cd_type_pret: 'TP001', id_emprunteur: '1', cd_statut_pret: 'SP001', cd_periodicite_remboursement: 'PR001'}
+          - {id_pret: '2', dt_pret: '01/01/2017', mt_pret: '1000,00', nb_duree_remboursement: '12', tx_interet_pret: '1,00', cd_type_pret: 'TP001', id_emprunteur: '1', cd_statut_pret: 'SP001', cd_periodicite_remboursement: 'PR001'}
+          - {id_pret: '2', dt_pret: '01/01/2017', mt_pret: '1000,00', nb_duree_remboursement: '12', tx_interet_pret: '1,00', cd_type_pret: 'TP001', id_emprunteur: '1', cd_statut_pret: 'SP001', cd_periodicite_remboursement: 'PR001'}
+    expect:
+      rows:
+        - {id_pret: 1, dt_pret: null,         rn: 1}
+        - {id_pret: 2, dt_pret: '2017-01-01', rn: 1}
+        - {id_pret: 2, dt_pret: '2017-01-01', rn: 2}
+
+  - name: test_pret_rejected_raisons
+    description: "Une date invalide donne 'date de prêt invalide' ; un doublon (rn = 2) donne 'doublon sur la clé'."
+    model: _stg_pret_rejected
+    overrides:
+      macros:
+        is_incremental: false      # obligatoire pour tester un modèle incrémental
+    given:
+      - input: ref('_stg_pret_deduplicated')
+        rows:
+          - {id_pret: 1, dt_pret: null,         mt_pret: 1000.00, nb_duree_remboursement: 12, tx_interet_pret: 1.00, cd_type_pret: 'TP001', id_emprunteur: 1, cd_statut_pret: 'SP001', cd_periodicite_remboursement: 'PR001', rn: 1}
+          - {id_pret: 2, dt_pret: '2017-01-01', mt_pret: 1000.00, nb_duree_remboursement: 12, tx_interet_pret: 1.00, cd_type_pret: 'TP001', id_emprunteur: 1, cd_statut_pret: 'SP001', cd_periodicite_remboursement: 'PR001', rn: 1}
+          - {id_pret: 2, dt_pret: '2017-01-01', mt_pret: 1000.00, nb_duree_remboursement: 12, tx_interet_pret: 1.00, cd_type_pret: 'TP001', id_emprunteur: 1, cd_statut_pret: 'SP001', cd_periodicite_remboursement: 'PR001', rn: 2}
+    expect:
+      rows:
+        - {id_pret: 1, rejected_reason: 'date de prêt invalide'}
+        - {id_pret: 2, rejected_reason: 'doublon sur la clé'}
+
+  - name: test_emprunteur_valeurs_manquantes
+    description: "Les valeurs 'N/A', 'NULL', '-' et vides deviennent NULL ; un e-mail invalide devient NULL."
+    model: _stg_emprunteur_deduplicated
+    given:
+      - input: source('bronze', 'tb_emprunteur')
+        rows:
+          - {id_emprunteur: '1', lb_civilite_emprunteur: 'N/A', lb_nom_emprunteur: ' Dupont ', lb_prenom_emprunteur: 'Lina', dt_naissance_emprunteur: '11/12/1958', lb_email_emprunteur: 'pas-un-email', cd_postal_emprunteur: '-', cd_type_emprunteur: 'te003 ', cd_statut_emprunteur: 'SE001'}
+          - {id_emprunteur: '2', lb_civilite_emprunteur: 'Mme', lb_nom_emprunteur: 'Martin', lb_prenom_emprunteur: 'Eva', dt_naissance_emprunteur: '01/01/1990', lb_email_emprunteur: 'Eva.Martin@gmail.com', cd_postal_emprunteur: '69007', cd_type_emprunteur: 'TE002', cd_statut_emprunteur: 'SE001'}
+    expect:
+      rows:
+        - {id_emprunteur: 1, lb_civilite_emprunteur: null, lb_nom_emprunteur: 'Dupont', lb_email_emprunteur: null, cd_postal_emprunteur: null, cd_type_emprunteur: 'TE003'}
+        - {id_emprunteur: 2, lb_civilite_emprunteur: 'Mme', lb_nom_emprunteur: 'Martin', lb_email_emprunteur: 'eva.martin@gmail.com', cd_postal_emprunteur: '69007', cd_type_emprunteur: 'TE002'}
+
+  - name: test_referentiel_deduplication
+    description: "Les doublons d'un référentiel (codes avec espaces, libellés répétés) reçoivent un numéro rn par code (rn = 1 : ligne conservée)."
+    model: _stg_type_pret_deduplicated
+    given:
+      - input: source('bronze', 'tb_type_pret')
+        rows:
+          - {cd_type_pret: 'TP001',  lb_type_pret: 'Prêt étudiant '}
+          - {cd_type_pret: 'TP001',  lb_type_pret: ' Prêt étudiant'}
+          - {cd_type_pret: 'TP003 ', lb_type_pret: 'Prêt  automobile'}
+    expect:
+      rows:
+        - {cd_type_pret: 'TP001', lb_type_pret: 'Prêt étudiant', rn: 1}
+        - {cd_type_pret: 'TP001', lb_type_pret: 'Prêt étudiant', rn: 2}
+        - {cd_type_pret: 'TP003', lb_type_pret: 'Prêt automobile', rn: 1}

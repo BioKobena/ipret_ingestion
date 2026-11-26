@@ -1,0 +1,100 @@
+version: 2
+
+models:
+  - name: dim_type_emprunteur
+    description: "Dimension silver : types d'emprunteur."
+    columns:
+      - name: id_dim_type_emprunteur
+        description: "Clé de substitution (row_number sur le code)."
+        data_tests: [unique, not_null]
+  - name: dim_statut_emprunteur
+    description: "Dimension silver : statuts d'emprunteur."
+    columns:
+      - name: id_dim_statut_emprunteur
+        data_tests: [unique, not_null]
+  - name: dim_type_pret
+    description: "Dimension silver : types de prêt."
+    columns:
+      - name: id_dim_type_pret
+        data_tests: [unique, not_null]
+  - name: dim_statut_pret
+    description: "Dimension silver : statuts de prêt (SP001 en cours, SP002 soldé, SP003 impayé)."
+    columns:
+      - name: id_dim_statut_pret
+        data_tests: [unique, not_null]
+      - name: cd_statut_pret
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['SP001', 'SP002', 'SP003']
+  - name: dim_periodicite_remboursement
+    description: "Dimension silver : périodicités de remboursement."
+    columns:
+      - name: id_dim_periodicite_remboursement
+        data_tests: [unique, not_null]
+  - name: dim_mode_remboursement
+    description: "Dimension silver : modes de remboursement."
+    columns:
+      - name: id_dim_mode_remboursement
+        data_tests: [unique, not_null]
+  - name: dim_calendar
+    description: "Dimension calendrier 2016-2030 générée en SQL, libellés en français."
+    columns:
+      - name: id_dim_calendar
+        description: "Date au format AAAAMMJJ."
+        data_tests: [unique, not_null]
+  - name: dim_emprunteur
+    description: "Dimension emprunteur historisée (SCD2) construite depuis le snapshot snap_emprunteur."
+    columns:
+      - name: id_dim_emprunteur
+        description: "Clé de substitution de la version (row_number ; dbt_scd_id est conservé à côté)."
+        data_tests: [unique, not_null]
+      - name: id_emprunteur
+        description: "Identifiant métier : répété si l'emprunteur a plusieurs versions."
+        data_tests: [not_null]
+      - name: id_dim_type_emprunteur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_type_emprunteur')
+                field: id_dim_type_emprunteur
+  - name: dim_emprunteur_rejected
+    description: "Emprunteurs sans type ou statut valide dans les référentiels."
+  - name: fact_pret
+    description: "Faits silver : 1 ligne par prêt avec les clés des dimensions."
+    columns:
+      - name: id_pret
+        data_tests: [unique, not_null]
+      - name: id_dim_calendar
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_calendar')
+                field: id_dim_calendar
+      - name: id_dim_emprunteur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_emprunteur')
+                field: id_dim_emprunteur
+      - name: id_dim_type_pret
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_type_pret')
+                field: id_dim_type_pret
+  - name: fact_pret_rejected
+    description: "Prêts rejetés au chargement des faits (clé de dimension introuvable)."
+  - name: fact_remboursement
+    description: "Faits silver : 1 ligne par remboursement."
+    columns:
+      - name: id_remboursement
+        data_tests: [unique, not_null]
+      - name: id_pret
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('fact_pret')
+                field: id_pret
+  - name: fact_remboursement_rejected
+    description: "Remboursements rejetés au chargement des faits."
